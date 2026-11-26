@@ -11,7 +11,7 @@ RUN npm run build
 FROM python:3.11-slim AS builder
 
 WORKDIR /build
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md alembic.ini ./
 COPY ares/ ./ares/
 COPY migrations/ ./migrations/
 # Build wheel for reproducible installs
@@ -32,6 +32,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+
+# Alembic's runtime script location is required to initialize and upgrade the
+# Render Postgres schema before the API validates its managed revision.
+COPY --from=builder /build/alembic.ini ./alembic.ini
+COPY --from=builder /build/migrations ./migrations
 
 # Install built wheel.
 # Base wheel includes all core dependencies.
@@ -68,4 +73,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD python -c "import os,urllib.request; p=os.environ.get('PORT',os.environ.get('ARES_API_PORT','8080')); urllib.request.urlopen(f'http://127.0.0.1:{p}/health')" || exit 1
 
-CMD ["sh", "-c", "export ARES_API_PORT=\"${PORT:-${ARES_API_PORT:-8080}}\"; export ARES_API_HOST=\"${ARES_API_HOST:-0.0.0.0}\"; export ARES_BROWSER_ORIGIN=\"${ARES_BROWSER_ORIGIN:-${RENDER_EXTERNAL_URL:-}}\"; export ARES_TRUSTED_HOSTS=\"${ARES_TRUSTED_HOSTS:-${RENDER_EXTERNAL_HOSTNAME:-localhost}}\"; export ARES_CORS_ORIGINS=\"${ARES_CORS_ORIGINS:-${RENDER_EXTERNAL_URL:-http://127.0.0.1:8080}}\"; exec python -c 'from ares.api.server import start; start()'"]
+CMD ["sh", "-c", "set -e; export ARES_API_PORT=\"${PORT:-${ARES_API_PORT:-8080}}\"; export ARES_API_HOST=\"${ARES_API_HOST:-0.0.0.0}\"; export ARES_BROWSER_ORIGIN=\"${ARES_BROWSER_ORIGIN:-${RENDER_EXTERNAL_URL:-}}\"; export ARES_TRUSTED_HOSTS=\"${ARES_TRUSTED_HOSTS:-${RENDER_EXTERNAL_HOSTNAME:-localhost}}\"; export ARES_CORS_ORIGINS=\"${ARES_CORS_ORIGINS:-${RENDER_EXTERNAL_URL:-http://127.0.0.1:8080}}\"; alembic upgrade head; exec python -c 'from ares.api.server import start; start()'"]
