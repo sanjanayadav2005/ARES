@@ -453,6 +453,7 @@ def verify_managed_catalog(connection: Any) -> None:
                 "JOIN pg_class rel ON rel.oid=con.conrelid "
                 "JOIN pg_namespace n ON n.oid=rel.relnamespace "
                 "WHERE n.nspname=current_schema() "
+                "AND con.contype <> 'n' "
                 "AND rel.relname = ANY(:names) ORDER BY con.conname"
             ),
             {"names": list(lifecycle_tables)},

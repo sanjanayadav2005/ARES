@@ -2594,6 +2594,7 @@ class PostgresDatabase:
                    ) AS columns
             FROM pg_constraint AS con
             WHERE con.conrelid=$1::oid
+              AND con.contype <> 'n'
             ORDER BY con.conname
             """,
             table_oid,
@@ -3287,6 +3288,7 @@ class PostgresDatabase:
             WHERE source_nsp.nspname=current_schema()
               AND source.relname=ANY($1::text[])
               AND con.contype <> 'p'
+              AND con.contype <> 'n'
             ORDER BY source.relname, con.conname
             """,
             non_ticket_tables,
@@ -4033,6 +4035,7 @@ class PostgresDatabase:
             LEFT JOIN pg_class AS ref_rel ON ref_rel.oid=con.confrelid
             LEFT JOIN pg_namespace AS ref_nsp ON ref_nsp.oid=ref_rel.relnamespace
             WHERE con.conrelid=$1::oid
+              AND con.contype <> 'n'
             ORDER BY con.conname
                 """,
                 table_oid,

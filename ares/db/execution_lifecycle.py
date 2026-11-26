@@ -2300,6 +2300,7 @@ WITH lifecycle_relations AS (
     JOIN pg_constraint con ON con.conrelid=r.oid
     LEFT JOIN pg_class rr ON rr.oid=con.confrelid
     LEFT JOIN pg_namespace rn ON rn.oid=rr.relnamespace
+    WHERE con.contype <> 'n'
     UNION ALL
     SELECT jsonb_build_object(
         'kind','index','relation',r.relname,'name',idx.relname,
@@ -14187,6 +14188,7 @@ async def validate_postgresql_admission_authority_catalog(connection: Any) -> No
         "JOIN pg_namespace n ON n.oid=c.relnamespace "
         "LEFT JOIN pg_class rc ON rc.oid=con.confrelid "
         "WHERE n.nspname=current_schema() AND c.relname=ANY($1::text[]) "
+        "AND con.contype <> 'n' "
         "ORDER BY c.relname,con.conname",
         list(V11_AUTHORITY_TABLES),
     )

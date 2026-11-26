@@ -609,6 +609,7 @@ def verify_managed_catalog(connection: Any) -> None:
                 "SELECT con.conname,pg_get_constraintdef(con.oid,true) FROM pg_constraint con "
                 "JOIN pg_class c ON c.oid=con.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace "
                 "WHERE n.nspname=current_schema() AND c.relname='execution_operation_receipts' "
+                "AND con.contype <> 'n' "
                 "AND con.conname IN ('ck_eor_operation_code','ck_eor_operation_shape')"
             )
         ).fetchall()
