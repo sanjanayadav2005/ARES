@@ -41,7 +41,7 @@ WORKDIR /app
 # Add [postgres] for PostgreSQL backend (asyncpg).
 # Adjust extras to match your deployment requirements.
 COPY --from=builder /build/dist/*.whl .
-RUN pip install --no-cache-dir "$(ls *.whl)[pdf]" && rm *.whl
+RUN pip install --no-cache-dir "$(ls *.whl)[pdf,postgres]" && rm *.whl
 
 # Note: config is embedded in the wheel. No external config/ directory needed.
 
@@ -66,6 +66,6 @@ EXPOSE 8080
 
 # Python-based healthcheck - no curl needed in runtime image
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')" || exit 1
+    CMD python -c "import os,urllib.request; p=os.environ.get('PORT',os.environ.get('ARES_API_PORT','8080')); urllib.request.urlopen(f'http://127.0.0.1:{p}/health')" || exit 1
 
-CMD ["python", "-c", "from ares.api.server import start; start()"]
+CMD ["sh", "-c", "export ARES_API_PORT=\"${PORT:-${ARES_API_PORT:-8080}}\"; export ARES_API_HOST=\"${ARES_API_HOST:-0.0.0.0}\"; export ARES_BROWSER_ORIGIN=\"${ARES_BROWSER_ORIGIN:-${RENDER_EXTERNAL_URL:-}}\"; export ARES_TRUSTED_HOSTS=\"${ARES_TRUSTED_HOSTS:-${RENDER_EXTERNAL_HOSTNAME:-localhost}}\"; export ARES_CORS_ORIGINS=\"${ARES_CORS_ORIGINS:-${RENDER_EXTERNAL_URL:-http://127.0.0.1:8080}}\"; exec python -c 'from ares.api.server import start; start()'"]
