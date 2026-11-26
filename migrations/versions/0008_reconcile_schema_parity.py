@@ -2663,7 +2663,19 @@ def _pg_validate_alembic_version_relation(
             ("version_num",),
         )
     ):
-        raise RuntimeError(_CATALOG_ERROR)
+        # Keep diagnostics limited to structural booleans; catalog identifiers
+        # and names are intentionally never emitted to deployment logs.
+        raise RuntimeError(
+            f"{_CATALOG_ERROR} (version constraint shape: "
+            f"count={len(constraint_contract)}, "
+            f"constraint_oid_positive="
+            f"{bool(constraint_contract and constraint_contract[0][0] > 0)}, "
+            f"index_oid_positive="
+            f"{bool(constraint_contract and constraint_contract[0][6] > 0)}, "
+            f"canonical_fields="
+            f"{bool(constraint_contract and constraint_contract[0][1:] == ('alembic_version_pkc', 'p', True, False, False, constraint_contract[0][6], ('version_num',)))}"
+            ")"
+        )
     primary_constraint_oid = constraint_contract[0][0]
     primary_index_oid = constraint_contract[0][6]
 
