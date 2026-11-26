@@ -2626,6 +2626,7 @@ def _pg_validate_alembic_version_relation(
                     ) AS columns
                 FROM pg_constraint AS constraint_record
                 WHERE constraint_record.conrelid=:relation_oid
+                  AND constraint_record.contype <> 'n'
                 ORDER BY constraint_record.conname
                 """
             ),
@@ -2663,19 +2664,7 @@ def _pg_validate_alembic_version_relation(
             ("version_num",),
         )
     ):
-        # Keep diagnostics limited to structural booleans; catalog identifiers
-        # and names are intentionally never emitted to deployment logs.
-        raise RuntimeError(
-            f"{_CATALOG_ERROR} (version constraint shape: "
-            f"count={len(constraint_contract)}, "
-            f"constraint_oid_positive="
-            f"{bool(constraint_contract and constraint_contract[0][0] > 0)}, "
-            f"index_oid_positive="
-            f"{bool(constraint_contract and constraint_contract[0][6] > 0)}, "
-            f"canonical_fields="
-            f"{bool(constraint_contract and constraint_contract[0][1:] == ('alembic_version_pkc', 'p', True, False, False, constraint_contract[0][6], ('version_num',)))}"
-            ")"
-        )
+        raise RuntimeError(_CATALOG_ERROR)
     primary_constraint_oid = constraint_contract[0][0]
     primary_index_oid = constraint_contract[0][6]
 
@@ -3369,6 +3358,7 @@ def _pg_constraint_rows(bind: Any) -> list[dict[str, object]]:
                 JOIN pg_namespace AS namespace
                   ON namespace.oid=relation.relnamespace
                 WHERE namespace.nspname=current_schema()
+                  AND constraint_record.contype <> 'n'
                 """
             )
         ).mappings()
